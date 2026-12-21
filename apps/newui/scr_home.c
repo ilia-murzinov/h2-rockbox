@@ -36,47 +36,39 @@
 #include "misc.h"
 #include "root_menu.h"
 #include "settings.h"
+#include "tagtree.h"
 #include "viewport.h"
 #include "ui.h"
 #ifdef HAVE_BLUETOOTH
 #include "menus/exported_menus.h"
 #endif
 
-#define HOME_MENU_W   160
-
 enum home_target {
     HOME_NOW_PLAYING,
-    HOME_MUSIC,
-    HOME_COVERFLOW,
-    HOME_FILES,
-    HOME_PLAYLISTS,
-#ifdef HAVE_BLUETOOTH
-    HOME_BLUETOOTH,
-#endif
     HOME_SETTINGS,
-    HOME_SYSTEM,
+    HOME_ARTISTS,
+    HOME_GENRES,
+    HOME_COMPOSERS,
+    HOME_PERFORMERS,
     HOME_COUNT
 };
 
 struct home_item {
-    int lang_id;
+    const char *label;
     int screen;     /* GO_TO_* to return, or -1: handled here */
+    const char *root;
 };
 
 static const struct home_item items[HOME_COUNT] = {
-    [HOME_NOW_PLAYING] = { LANG_NOW_PLAYING,  GO_TO_WPS },
-    [HOME_MUSIC]       = { LANG_NEWUI_MUSIC,  GO_TO_DBBROWSER },
-    [HOME_COVERFLOW]   = { LANG_NEWUI_COVERFLOW, -1 },
-    [HOME_FILES]       = { LANG_DIR_BROWSER,  GO_TO_FILEBROWSER },
-    [HOME_PLAYLISTS]   = { LANG_PLAYLISTS,    GO_TO_PLAYLISTS_SCREEN },
-#ifdef HAVE_BLUETOOTH
-    [HOME_BLUETOOTH]   = { LANG_BLUETOOTH,    -1 },
-#endif
-    [HOME_SETTINGS]    = { LANG_SETTINGS,     GO_TO_MAINMENU },
-    [HOME_SYSTEM]      = { LANG_SYSTEM,       GO_TO_SYSTEM_SCREEN },
+    [HOME_NOW_PLAYING] = { "NOW PLAYING", GO_TO_WPS, NULL },
+    [HOME_SETTINGS]    = { "SETTINGS", GO_TO_MAINMENU, NULL },
+    [HOME_ARTISTS]     = { "ARTISTS", GO_TO_DBBROWSER, "sonix_artists" },
+    [HOME_GENRES]      = { "GENRES", GO_TO_DBBROWSER, "sonix_genres" },
+    [HOME_COMPOSERS]   = { "COMPOSERS", GO_TO_DBBROWSER, "sonix_composers" },
+    [HOME_PERFORMERS]  = { "PERFORMERS", GO_TO_DBBROWSER, "sonix_performers" },
 };
 
-/* Now Playing is listed while a track is loaded, or one can be resumed */
+/* True when a track is loaded or can be resumed. */
 static bool can_play(void)
 {
     return audio_status() || global_status.resume_index != -1;
@@ -100,88 +92,18 @@ static bool state_changed(void)
 
 static int visible_items(enum home_target *out)
 {
-    int n = 0;
     for (int i = 0; i < HOME_COUNT; i++)
-    {
-        if (i == HOME_NOW_PLAYING && !can_play())
-            continue;
-        out[n++] = i;
-    }
-    return n;
+        out[i] = i;
+    return HOME_COUNT;
 }
 
 static const char *item_label(enum home_target t)
 {
-    if (t == HOME_NOW_PLAYING && !audio_status())
-        return str(LANG_RESUME_PLAYBACK);
-    return str(items[t].lang_id);
-}
-
-/* As the iPod: the cover fills the right half of the screen,
- * top to bottom (the status bar is only over the menu), cropped to it */
-/* a shadow the menu casts over the cover, along their shared edge: it
- * darkens the cover's left SHADOW_W pixels, most at the edge */
-#define SHADOW_W 12
-static void draw_edge_shadow(int h)
-{
-    for (int x = 0; x < SHADOW_W; x++)
-    {
-        int a = (SHADOW_W - x) * (SHADOW_W - x) * 150 / (SHADOW_W * SHADOW_W);
-        for (int y = 0; y < h; y++)
-            ui_blend_pixel(x, y, LCD_RGBPACK(0, 0, 0), a);
-    }
-}
-
-/* a song is playing (not paused or stopped): Home shows its cover, else
- * the slideshow of random covers */
-static bool song_playing(void)
-{
-    int st = audio_status();
-    return (st & AUDIO_STATUS_PLAY) && !(st & AUDIO_STATUS_PAUSE);
-}
-
-/* slideshow running: Home redraws its cover often (not with the screen
-   off: nobody sees it, and it would keep the CPU busy) */
-static bool slides_running(void)
-{
-    return lcd_active() && !song_playing() && ui_slides_available();
-}
-
-static void draw_full_art(void)
-{
-    struct viewport av = { .buffer = NULL, .flags = VP_DEFAULT_FLAGS };
-    viewport_set_fullscreen(&av, SCREEN_MAIN);
-    av.x = HOME_MENU_W;
-    av.width = LCD_WIDTH - HOME_MENU_W;
-    lcd_set_viewport(&av);
-
-    const struct bitmap *art = song_playing() ? ui_art_current(LCD_HEIGHT) : NULL;
-    if (!song_playing() && ui_slides_available() &&
-        ui_slides_draw(av.width, av.height))
-        ;   /* paused or stopped: the slideshow of random covers */
-    else if (art)
-    {
-        int w = MIN(art->width, av.width), h = MIN(art->height, av.height);
-        ui_fill_rect(0, 0, av.width, av.height, UI_COL_BG);
-        lcd_bitmap_part((const fb_data *)art->data,
-                        (art->width - w) / 2, (art->height - h) / 2,
-                        STRIDE(SCREEN_MAIN, art->width, art->height),
-                        (av.width - w) / 2, (av.height - h) / 2, w, h);
-    }
-    else
-    {
-        const int size = 120;
-        ui_fill_rect(0, 0, av.width, av.height, UI_COL_PH_BG);
-        ui_art_placeholder((av.width - size) / 2, (av.height - size) / 2, size, 0);
-    }
-    draw_edge_shadow(av.height);
-    lcd_update_viewport();
+    return items[t].label;
 }
 
 void ui_home_prepare(void)
 {
-    if (!song_playing())
-        ui_slides_prepare(LCD_WIDTH - HOME_MENU_W, LCD_HEIGHT);
 }
 
 static void draw(struct viewport *vp, const enum home_target *list, int n,
@@ -192,23 +114,23 @@ static void draw(struct viewport *vp, const enum home_target *list, int n,
 
     ui_fill_rect(0, 0, vp->width, vp->height, UI_COL_BG);
 
-    /* menu: Classic accent bar on the selection, chevron on it */
+    /* Six focused entries in the Sonix 2x3 home grid. */
     for (int i = 0; i < n; i++)
     {
-        int y = i * UI_ROW_H;
+        int cols = 2;
+        int rows = 3;
+        int cell_w = vp->width / cols;
+        int cell_h = vp->height / rows;
+        int x = (i % cols) * cell_w;
+        int y = (i / cols) * cell_h;
         bool selected = i == sel;
         unsigned fg = selected ? ui_sel_text() : UI_COL_TEXT;
         if (selected)
-            ui_selection(0, y, HOME_MENU_W, UI_ROW_H);
-        ui_text_vcenter(UI_MARGIN, y, UI_ROW_H, font, fg,
+            ui_selection(x + 4, y + 4, cell_w - 8, cell_h - 8);
+        ui_text_vcenter(x + UI_MARGIN, y, cell_h, font, fg,
                         item_label(list[i]),
-                        HOME_MENU_W - UI_MARGIN - 18, -1);
-        if (selected)
-            ui_chevron(HOME_MENU_W - 8, y, UI_ROW_H, fg);
+                        cell_w - 2 * UI_MARGIN, 0);
     }
-
-    draw_full_art();
-    lcd_set_viewport(vp);
 
     /* slide in if a screen change asked for it */
     if (!ui_transition_run(vp->x, vp->y, vp->width, vp->height))
@@ -216,8 +138,7 @@ static void draw(struct viewport *vp, const enum home_target *list, int n,
     lcd_set_viewport(last);
 }
 
-/* *selected holds the selected item (enum home_target), not its row, so
- * the selection stays on the same item when Now Playing comes and goes */
+/* *selected holds the selected item, so it survives a visit to another page. */
 int ui_home(int *selected)
 {
     enum home_target list[HOME_COUNT];
@@ -228,7 +149,7 @@ int ui_home(int *selected)
     int ret = GO_TO_ROOT;
 
     viewport_set_defaults(&vp, SCREEN_MAIN);
-    ui_status_width(HOME_MENU_W);
+    ui_status_width(LCD_WIDTH);
     ui_status_title(str(LANG_NEWUI_HOME_TITLE));
 
     while (true)
@@ -246,7 +167,7 @@ int ui_home(int *selected)
             redraw = false;
         }
 
-        int action = get_action(CONTEXT_MAINMENU, slides_running() ? HZ / 15 : HZ);
+        int action = get_action(CONTEXT_MAINMENU, HZ);
         switch (action)
         {
             case ACTION_STD_NEXT:
@@ -275,49 +196,15 @@ int ui_home(int *selected)
                 enum home_target t = list[sel];
                 ui_transition(1);
                 ui_status_width(0);
-                if (t == HOME_COVERFLOW)
-                {
-                    int r = ui_coverflow();
-                    if (r != GO_TO_ROOT)
-                    {
-                        ret = r;
-                        goto out;
-                    }
-                    ui_transition(-1);
-                    ui_status_width(HOME_MENU_W);
-                    ui_status_title(str(LANG_NEWUI_HOME_TITLE));
-                    redraw = true;
-                    break;
-                }
-#ifdef HAVE_BLUETOOTH
-                if (t == HOME_BLUETOOTH)
-                {
-                    if (do_menu(&bluetooth_menu, NULL, NULL, false) == MENU_ATTACHED_USB)
-                    {
-                        ret = MENU_ATTACHED_USB;
-                        goto out;
-                    }
-                    ui_transition(-1);
-                    ui_status_width(HOME_MENU_W);
-                    ui_status_title(str(LANG_NEWUI_HOME_TITLE));
-                    redraw = true;
-                    break;
-                }
-#endif
+                if (items[t].root)
+                    tagtree_select_root(items[t].root);
                 ret = items[t].screen;
                 goto out;
             }
             case ACTION_NONE:
-                /* the status bar redraws itself; redraw Home when the
-                   track or the play state changed (Now Playing, art) */
+                /* The status bar redraws itself; refresh playback state. */
                 if (state_changed())
                     redraw = true;
-                else if (slides_running())
-                {
-                    struct viewport *last = lcd_set_viewport(NULL);
-                    draw_full_art();    /* the slideshow's next frame */
-                    lcd_set_viewport(last);
-                }
                 break;
             default:
                 if (default_event_handler(action) == SYS_USB_CONNECTED)

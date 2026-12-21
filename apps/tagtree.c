@@ -1474,6 +1474,22 @@ bool tagtree_ready(void)
     return tagnavi_loaded;
 }
 
+bool tagtree_select_root(const char *id)
+{
+    if (!tagnavi_loaded || !id || !*id)
+        return false;
+
+    for (int i = 0; i < menu_count; i++)
+    {
+        if (!strcasecmp(menus[i]->id, id))
+        {
+            rootmenu = i;
+            return true;
+        }
+    }
+    return false;
+}
+
 static int format_str(struct tagcache_search *tcs, struct display_format *fmt,
                       char *buf, int buf_size)
 {
