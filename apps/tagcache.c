@@ -108,7 +108,7 @@
 #define IDX_BUF_DEPTH 64
 
 /* Tag Cache Header version 'TCHxx'. Increment when changing internal structures. */
-#define TAGCACHE_MAGIC  0x54434810
+#define TAGCACHE_MAGIC  0x54434811
 
 /* Dump store/restore header version 'TCSxx'. */
 #define TAGCACHE_STATEFILE_MAGIC 0x54435301
@@ -191,7 +191,7 @@ static long tempbuf_pos;
 static int tempbuf_handle;
 #endif
 
-#define SORTED_TAGS_COUNT 9
+#define SORTED_TAGS_COUNT 10
 #define TAGCACHE_IS_UNIQUE(tag) (BIT_N(tag) & TAGCACHE_UNIQUE_TAGS)
 #define TAGCACHE_IS_SORTED(tag) (BIT_N(tag) & TAGCACHE_SORTED_TAGS)
 #define TAGCACHE_IS_NUMERIC_OR_NONUNIQUE(tag) \
@@ -200,20 +200,20 @@ static int tempbuf_handle;
 #define TAGCACHE_SORTED_TAGS ((1LU << tag_artist) | (1LU << tag_album) | \
     (1LU << tag_genre) | (1LU << tag_composer) | (1LU << tag_comment) | \
     (1LU << tag_albumartist) | (1LU << tag_grouping) | (1LU << tag_title) | \
-    (1LU << tag_virt_canonicalartist))
+    (1LU << tag_virt_canonicalartist) | (1LU << tag_performer))
 
 /* Uniqued tags (we can use these tags with filters and conditional clauses). */
 #define TAGCACHE_UNIQUE_TAGS ((1LU << tag_artist) | (1LU << tag_album) | \
     (1LU << tag_genre) | (1LU << tag_composer) | (1LU << tag_comment) | \
     (1LU << tag_albumartist) | (1LU << tag_grouping) | \
-    (1LU << tag_virt_canonicalartist))
+    (1LU << tag_virt_canonicalartist) | (1LU << tag_performer))
 
 /* String presentation of the tags defined in tagcache.h. Must be in correct order! */
 static const char * const tags_str[] = { "artist", "album", "genre", "title",
     "filename", "composer", "comment", "albumartist", "grouping", "year",
     "discnumber", "tracknumber", "canonicalartist", "bitrate", "length",
     "playcount", "rating", "playtime", "lastplayed", "commitid", "mtime",
-    "lastelapsed", "lastoffset"
+    "lastelapsed", "lastoffset", "performer"
 #if !defined(LOGF_ENABLE) || !defined(LOGF_CLAUSES)
 };
 #define logf_clauses(...) do { } while(0)
@@ -2172,6 +2172,7 @@ bool tagcache_fill_tags(struct mp3entry *id3, const char *filename)
     SET(id3->comment,       tag_comment);
     SET(id3->albumartist,   tag_albumartist);
     SET(id3->grouping,      tag_grouping);
+    SET(id3->performer,     tag_performer);
 
     id3->length     = get_tag_numeric(entry, tag_length, idx_id);
     id3->playcount  = get_tag_numeric(entry, tag_playcount, idx_id);
@@ -2370,6 +2371,7 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
     ADD_TAG(entry, tag_composer, &id3.composer);
     ADD_TAG(entry, tag_comment, &id3.comment);
     ADD_TAG(entry, tag_albumartist, &id3.albumartist);
+    ADD_TAG(entry, tag_performer, &id3.performer);
     if (has_artist)
     {
         ADD_TAG(entry, tag_virt_canonicalartist, &id3.artist);
@@ -2400,6 +2402,7 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
     write_item(id3.composer);
     write_item(id3.comment);
     write_item(id3.albumartist);
+    write_item(id3.performer);
     if (has_artist)
     {
         write_item(id3.artist);

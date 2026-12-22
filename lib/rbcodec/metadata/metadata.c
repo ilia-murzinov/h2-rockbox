@@ -294,6 +294,7 @@ bool get_metadata_afmt(struct mp3entry* id3, int fd, const char* trackname, int 
         utf8_normalize(id3->comment);
         utf8_normalize(id3->albumartist);
         utf8_normalize(id3->grouping);
+        utf8_normalize(id3->performer);
     }
 #endif
 
@@ -358,6 +359,7 @@ void adjust_mp3entry(struct mp3entry *entry, void *dest, const void *orig)
     MOVE_ENTRY(entry->comment)
     MOVE_ENTRY(entry->albumartist)
     MOVE_ENTRY(entry->grouping)
+    MOVE_ENTRY(entry->performer)
     MOVE_ENTRY(entry->mb_track_id)
 }
 

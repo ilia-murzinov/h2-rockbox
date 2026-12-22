@@ -157,6 +157,7 @@ struct mp3entry {
     char* comment;
     char* albumartist;
     char* grouping;
+    char* performer;
     int discnum;
     int tracknum;
     int layer;

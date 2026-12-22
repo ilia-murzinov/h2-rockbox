@@ -108,6 +108,7 @@ static const struct id3_to_search_mapping {
     { "#genre#",  offsetof(struct mp3entry, genre_string) },
     { "#composer#",  offsetof(struct mp3entry, composer) },
     { "#albumartist#",   offsetof(struct mp3entry, albumartist) },
+    { "#performer#",     offsetof(struct mp3entry, performer) },
 };
 enum variables {
     var_sorttype = 100,
@@ -405,6 +406,7 @@ static int get_tag(int *tag)
         TAG_MATCH("%menu_start", var_menu_start) \
         TAG_MATCH("%byfirstletter", menu_byfirstletter) \
         TAG_MATCH("canonicalartist", tag_virt_canonicalartist) \
+        TAG_MATCH("performer", tag_performer) \
     /* END OF TAG_TABLE MACRO */
 
     /* build two separate arrays tag strings and symbol map*/

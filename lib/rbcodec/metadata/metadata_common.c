@@ -292,7 +292,7 @@ long parse_tag(const char* name, char* value, struct mp3entry* id3,
         eTRACK = 0, eTRACKNUMBER, eDISCNUMBER, eDISC,
         eYEAR, eDATE, eTITLE, eARTIST, eALBUM, eGENRE,
         eCOMPOSER, eCOMMENT, eALBUMARTIST, eALBUM_ARTIST,
-        eENSEMBLE, eGROUPING, eCONTENTGROUP, eCONTENT_GROUP,
+        eENSEMBLE, eGROUPING, eCONTENTGROUP, eCONTENT_GROUP, ePERFORMER,
         eMUSICBRAINZ1, eMUSICBRAINZ2, e_COUNT_TAG_COUNT
     };
 
@@ -304,6 +304,7 @@ long parse_tag(const char* name, char* value, struct mp3entry* id3,
       [eCOMPOSER] = "composer", [eCOMMENT] = "comment",
       [eALBUMARTIST] = "albumartist", [eALBUM_ARTIST] ="album artist",
       [eENSEMBLE] = "ensemble", [eGROUPING] = "grouping",
+      [ePERFORMER] = "performer",
       [eCONTENTGROUP] = "contentgroup", [eCONTENT_GROUP] = "content group",
       [eMUSICBRAINZ1] = "musicbrainz_trackid",
       [eMUSICBRAINZ2] = "http://musicbrainz.org",
@@ -374,6 +375,10 @@ long parse_tag(const char* name, char* value, struct mp3entry* id3,
     else if (item == eGROUPING || item == eCONTENTGROUP || item == eCONTENT_GROUP)
     {
         p = &(id3->grouping);
+    }
+    else if (item == ePERFORMER)
+    {
+        p = &(id3->performer);
     }
     else if (item == eMUSICBRAINZ1 || item == eMUSICBRAINZ2)
     {

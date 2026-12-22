@@ -84,9 +84,9 @@ gestures to wheel and buttons when the H2 has no touch input.
   opus work name across recordings.
 - **PERFORMERS** splits `TXXX:PERFORMER` values on semicolons and browses
   performer → composer → work → recording → tracks. Rescan after changing tags.
-- Rockbox's current tag database has no indexed Performer field. The initial H2
-  home shortcut temporarily opens Album Artists; this is not parity and must be
-  replaced by performer metadata indexing before calling the port complete.
+- Performer is indexed as a native tag. ID3 `TXXX:PERFORMER` and Vorbis-style
+  `PERFORMER` metadata feed the browse path. The tagcache format version changes,
+  so the database must be rebuilt once after installing this firmware.
 - Both entry pages have a play-all action for the current level. Empty result
   shows a rescan prompt.
 
