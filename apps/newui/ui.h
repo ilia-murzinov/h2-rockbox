@@ -234,6 +234,8 @@ void ui_cover_build(const char *track_path);
 int ui_home(int *selected);
 /* Does the slow part of Home's first draw ahead of time (at boot) */
 void ui_home_prepare(void);
+/* Sonix settings page. Returns GO_TO_ROOT or MENU_ATTACHED_USB. */
+int ui_settings(void);
 
 /* Cover Flow (scr_coverflow.c). Returns GO_TO_WPS when an album was
  * started, MENU_ATTACHED_USB, or GO_TO_ROOT for Back. */

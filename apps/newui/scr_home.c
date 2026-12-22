@@ -61,7 +61,7 @@ struct home_item {
 
 static const struct home_item items[HOME_COUNT] = {
     [HOME_NOW_PLAYING] = { "NOW PLAYING", GO_TO_WPS, NULL },
-    [HOME_SETTINGS]    = { "SETTINGS", GO_TO_MAINMENU, NULL },
+    [HOME_SETTINGS]    = { "SETTINGS", -1, NULL },
     [HOME_ARTISTS]     = { "ARTISTS", GO_TO_DBBROWSER, "sonix_artists" },
     [HOME_GENRES]      = { "GENRES", GO_TO_DBBROWSER, "sonix_genres" },
     [HOME_COMPOSERS]   = { "COMPOSERS", GO_TO_DBBROWSER, "sonix_composers" },
@@ -198,6 +198,20 @@ int ui_home(int *selected)
                 ui_status_width(0);
                 if (items[t].root)
                     tagtree_select_root(items[t].root);
+                if (t == HOME_SETTINGS)
+                {
+                    int r = ui_settings();
+                    if (r == MENU_ATTACHED_USB)
+                    {
+                        ret = r;
+                        goto out;
+                    }
+                    ui_transition(-1);
+                    ui_status_width(LCD_WIDTH);
+                    ui_status_title(str(LANG_NEWUI_HOME_TITLE));
+                    redraw = true;
+                    break;
+                }
                 ret = items[t].screen;
                 goto out;
             }

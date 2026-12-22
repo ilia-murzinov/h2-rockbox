@@ -173,7 +173,7 @@ static int bt_action_callback(int action, struct gui_synclist *lists)
     }
 }
 
-static int bt_devices_screen(void)
+int bluetooth_devices_screen(void)
 {
     struct simplelist_info info;
 
@@ -203,7 +203,7 @@ static int bt_devices_screen(void)
 
 MENUITEM_SETTING(bt_enabled_item, &global_settings.bt_enabled, NULL);
 MENUITEM_FUNCTION(bt_devices_item, 0, ID2P(LANG_BLUETOOTH_DEVICES),
-                  bt_devices_screen, NULL, Icon_NOICON);
+                  bluetooth_devices_screen, NULL, Icon_NOICON);
 MENUITEM_SETTING(bt_high_quality_item, &global_settings.bt_high_quality, NULL);
 MENUITEM_SETTING(bt_volume_sync_item, &global_settings.bt_volume_sync, NULL);
 

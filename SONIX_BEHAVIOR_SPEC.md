@@ -105,12 +105,11 @@ gestures to wheel and buttons when the H2 has no touch input.
 
 ### Settings
 
-- **SETTINGS** opens one scrollable page. It contains library rescan, brightness,
-  Bluetooth controls and paired devices, plus an ADB toggle pinned at the
-  bottom on R1. H2 has no ADB service, so omit that row and use Rockbox USB
-  behavior instead.
-- Brightness changes live while moving the slider and saves on release. Use
-  H2 backlight support and its valid range.
+- **SETTINGS** opens a focused page with library rescan, brightness, Bluetooth
+  on/off, paired devices, and Bluetooth audio options. H2 has no ADB service,
+  so omit that row and use Rockbox USB behavior instead.
+- Brightness changes live with the wheel while adjustment is active and saves
+  each step. Show the value as a percentage and respect the H2 backlight range.
 - Bluetooth switch powers the radio. Turning it on tries the last device.
   Paired rows connect on tap; connected rows open disconnect/forget/rename
   actions. Search scans and tapping a discovered device pairs it. Receiver mode
